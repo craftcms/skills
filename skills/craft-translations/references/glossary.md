@@ -131,7 +131,7 @@ What the Craft terms in control panel strings mean, and the words Craft's own tr
 - **sk:** Tag "Značka", Tag Group "Skupina značiek"; Label stays "Štítok". Asset "súbor". Labels use sentence case.
 - **sv:** Handle "Handle" ("Hantera" is the verb; "handtag" is a door handle), Asset "Mediefil" ("Tillgång" is a financial asset), Entry Type "Inläggstyp".
 - **th:** Author ผู้เขียน (ผู้สร้าง is close to Creator), logs บันทึกระบบ (บันทึก is Save), Global ส่วนกลาง (ทั่วโลก is worldwide), Landscape/Portrait แนวนอน/แนวตั้ง.
-- **tr:** Global Set "Global küme" ("Genel" is General and Public; "Genel Etiket Kümesi" meant global tag set), Parent "Üst öge", Entry "Kayıt" ("Giriş" is Login), Asset "Dosya", Type "Tür", Email "E-posta", Create "Oluştur", Time (of day) "Saat" ("Süre" is a duration).
+- **tr:** Global Set "Global küme" ("Genel" is General and Public; "Genel Etiket Kümesi" meant global tag set), Parent "Üst öge", Entry "Kayıt" ("Giriş" is Login), Asset "Varlık" ("Dosya" is a file), Handle "Tanımlayıcı" ("Simge" is an icon or symbol), token "belirteç", Type "Tür", Email "E-posta", Create "Oluştur", Time (of day) "Saat" ("Süre" is a duration). Alconost's Turkish reviewer confirmed Asset, Handle, Time, and token.
 - **zh:** Slug 别名 (not 链接), Global Set 全局集 (全局设置 is Global Settings), Parent 父级 (not 根源), Active 已激活 (活动 is Event), Pending 待处理 (待定 means "to be decided"; 暂停 is Paused), "press" 按 for key shortcuts (单击 is a click), Invoice 账单 (发票 is a tax invoice).
 
 ## "{type}" strings
@@ -142,4 +142,4 @@ Craft 5 releases before [cms#21126](https://github.com/craftcms/cms/pull/21126) 
 
 ## Not yet confirmed
 
-Native speakers haven't checked these: hr "Dostupno", is "Slóðarheiti", "annálar", "Í loftinu", "Kerfisheiti", "víðvær" and "vistuð útgáfa", tr "Dosya" (WordPress uses "Ortam" for media), he גרסה שמורה, ko 아이템, it "Genitore", sv "Mediefil", cs/sk "soubor"/"súbor" for Asset, pt "Recurso" (also Resources), ky "Таштандыда", and Commerce es Adjustments "ajustes de precio". fr "En ligne" and pl/sk "Online" also translate the system-status toggle "Online", which means the same thing. Raise doubts rather than reverting them silently.
+Native speakers haven't checked these: hr "Dostupno", is "Slóðarheiti", "annálar", "Í loftinu", "Kerfisheiti", "víðvær" and "vistuð útgáfa", he גרסה שמורה, ko 아이템, it "Genitore", sv "Mediefil", cs/sk "soubor"/"súbor" for Asset, pt "Recurso" (also Resources), ky "Таштандыда", and Commerce es Adjustments "ajustes de precio". fr "En ligne" and pl/sk "Online" also translate the system-status toggle "Online", which means the same thing. Raise doubts rather than reverting them silently.
