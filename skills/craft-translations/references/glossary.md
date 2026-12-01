@@ -114,7 +114,7 @@ What the Craft terms in control panel strings mean, and the words Craft's own tr
 - **de/de-CH:** Global Set "globales Set", Options "Optionen" ("Einstellungen" is Settings), Tax Category "Steuerkategorie" ("Steuerklasse" is an income tax bracket). Actions "Aktionen" is right for actions; Commerce's Sale needs a different word.
 - **el:** Global Set "Καθολικό σύνολο", Globals Καθολικ- ("Γενικά" is General).
 - **es:** ID "ID", Settings "Ajustes" ("Opciones" is Options). Commerce Adjustments "ajustes de precio", since "Ajustes" is Settings.
-- **fa:** Passkey کلید عبور (رمز عبور is Password), Load بارگذاری (not لود).
+- **fa:** Element عنصر, plural عناصر, Element Type نوع عنصر (not مؤلفه, which is a component; keep مؤلفه only for field layout UI elements). Passkey کلید عبور (رمز عبور is Password), Load بارگذاری (not لود). Alconost's Persian reviewer chose عنصر.
 - **fr:** Slug "Slug"; Handle "Identificateur". **fr-CA:** search indexes "index de recherche" (not "répertoires").
 - **he:** Entry רשומה (not כניסה), Author מחבר (יוצר is Creator), License רישיון, Field Layout פריסת שדות, Draft טיוטה (not טיוטא), Hostname שם המארח.
 - **hu:** Asset "Médiafájl", Assets "Médiafájlok" ("Eszköz" is Tool). Actions "Műveletek" ("Akciók" reads as promotions), Global Set "globális készlet", Globals "Globális adatok".
