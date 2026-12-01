@@ -108,7 +108,7 @@ What the Craft terms in control panel strings mean, and the words Craft's own tr
 ## Terms by language
 
 - **ar:** Parent الأب (الأصل is Asset), Class الصنف (الفئة is Category).
-- **cs:** Entry "Záznam" (not "Zadávané údaje"). Tag "Tag", tags "tagy" (štítek is Label). Asset "soubor" (not "Prostředek"/"Objekty").
+- **cs:** Entry "Záznam" (not "Zadávané údaje"). Tag "Tag", tags "tagy" (štítek is Label). Asset "asset", plural "assety" (not "soubor", which is a file, or "Prostředek"/"Objekty"). Alconost's Czech reviewer chose the untranslated term.
 - **cy:** Field Limit "Terfyn Maes".
 - **da:** Slug "Slug" (not "Snegl"), Handle "Handle" (not "Kodetagget"), Site "Site" ("Side" is Page), Feed "Feed" ("Tilføre" is a verb), Disabled "Deaktiveret", Options "Valgmuligheder" ("Indstillinger" is Settings).
 - **de/de-CH:** Global Set "globales Set", Options "Optionen" ("Einstellungen" is Settings), Tax Category "Steuerkategorie" ("Steuerklasse" is an income tax bracket). Actions "Aktionen" is right for actions; Commerce's Sale needs a different word.
@@ -142,4 +142,4 @@ Craft 5 releases before [cms#21126](https://github.com/craftcms/cms/pull/21126) 
 
 ## Not yet confirmed
 
-Native speakers haven't checked these: hr "Dostupno", is "Slóðarheiti", "annálar", "Í loftinu", "Kerfisheiti", "víðvær" and "vistuð útgáfa", he גרסה שמורה, ko 아이템, it "Genitore", sv "Mediefil", cs/sk "soubor"/"súbor" for Asset, pt "Recurso" (also Resources), ky "Таштандыда", and Commerce es Adjustments "ajustes de precio". fr "En ligne" and pl/sk "Online" also translate the system-status toggle "Online", which means the same thing. Raise doubts rather than reverting them silently.
+Native speakers haven't checked these: hr "Dostupno", is "Slóðarheiti", "annálar", "Í loftinu", "Kerfisheiti", "víðvær" and "vistuð útgáfa", he גרסה שמורה, ko 아이템, it "Genitore", sv "Mediefil", sk "súbor" for Asset, pt "Recurso" (also Resources), ky "Таштандыда", and Commerce es Adjustments "ajustes de precio". fr "En ligne" and pl/sk "Online" also translate the system-status toggle "Online", which means the same thing. Raise doubts rather than reverting them silently.
