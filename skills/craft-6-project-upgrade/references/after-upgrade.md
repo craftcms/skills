@@ -40,7 +40,7 @@ Craft filesystems are gone. Each becomes a Laravel disk in `config/filesystems.p
 
 ## Templates
 
-Templates live in `resources/views/`. Front-end build config moves with them, wherever it lives (the project root, or the repository root when Craft is in a subdirectory): Tailwind `content` globs and `@source` paths that point at `templates/` stop matching, so classes used only in templates silently disappear from the CSS, and Vite, webpack or Mix output written to `web/` lands in a folder that no longer exists. Point them at `resources/views/` and `public/`, and rebuild. The preflight script lists the paths it finds.
+Templates live in `resources/views/`. Front-end build config doesn't move with them: Tailwind `content` globs and `@source` paths that point at `templates/` stop matching, so classes used only in templates silently disappear from the CSS, and Vite, webpack or Mix output written to `web/` lands in a folder that no longer exists. Point them at `resources/views/` and `public/`, and rebuild. The preflight script lists the paths it finds.
 
 The adapter keeps most Twig working. Before removing it:
 
