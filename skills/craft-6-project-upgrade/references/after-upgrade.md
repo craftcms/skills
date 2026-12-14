@@ -44,7 +44,9 @@ Craft filesystems are gone. Each becomes a Laravel disk in `config/filesystems.p
 
 ## Templates
 
-Templates live in `resources/views/`. The adapter keeps most Twig working. Before removing it:
+Templates live in `resources/views/`. Front-end build config moves with them, wherever it lives (the project root, or the repository root when Craft is in a subdirectory): Tailwind `content` globs and `@source` paths that point at `templates/` stop matching, so classes used only in templates silently disappear from the CSS, and Vite, webpack or Mix output written to `web/` lands in a folder that no longer exists. Point them at `resources/views/` and `public/`, and rebuild. The preflight script lists the paths it finds.
+
+The adapter keeps most Twig working. Before removing it:
 
 - `craft.app.*` → facades (`Request.get()`, `Sites`, `Entries`, ...). See the table in the [compatibility docs](https://craftcms.com/docs/6.x/compatibility.html#services).
 - `view.*` (`registerJs`, `registerCssFile`, `getAssetManager`, ...) → `HtmlStack`, `include()`, `renderObjectTemplate()`. The `{% css %}`, `{% js %}`, `{% script %}` and `{% html %}` tags are native in Craft 6 and need no change, but `{% css '/file.css' %}` and `{% js '/file.js' %}` no longer append the `?v=<timestamp>` that Craft 5's asset manager added, so browsers can keep a stale file after a deploy. Version the file names in the build if that matters.

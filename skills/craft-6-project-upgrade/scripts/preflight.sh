@@ -81,6 +81,37 @@ for r in "${roots[@]}"; do
 done
 [ "$deploy_files" -eq 0 ] && ok "no known deploy or infrastructure files"
 
+section "Front-end build and config paths"
+# Build tools and other config often point into web/ (build output) and templates/ (Tailwind content globs).
+# config_hits <label> <regex> <dir> <excluded subdir...>
+config_found=0
+config_hits() {
+  local label="$1" regex="$2" dir="$3"
+  shift 3
+  local prune=() d
+  for d in node_modules vendor .git "$@"; do prune+=(-path "$dir/$d" -prune -o); done
+  local out
+  out=$(find "$dir" -maxdepth 3 "${prune[@]}" -type f \( -name package.json -o -name 'vite.config.*' \
+    -o -name 'webpack*.js' -o -name 'tailwind.config.*' -o -name 'postcss.config.*' -o -name '*.css' \
+    -o -name '*.scss' -o -name '*.pcss' -o -name 'docker-compose*.y*ml' -o -name 'compose*.y*ml' \
+    -o -name 'Dockerfile*' -o -name .gitignore -o -name Makefile \) -exec grep -nHE "$regex" {} + 2>/dev/null || true)
+  if [ -n "$out" ]; then
+    config_found=1
+    warn "$label: $(printf '%s\n' "$out" | wc -l | tr -d ' ') hit(s)"
+    printf '%s\n' "$out" | head -n "${MAX_HITS:-5}" | sed "s|^$dir/||; s|^|          |"
+  fi
+}
+config_hits "paths into web/ or templates/ (now public/ and resources/views/)" \
+  '(^|["'"'"'`(, =/])((\./)?web/|\./web([:"'"'"'`, )]|$)|(\./)?templates([/"'"'"'`, )]|$))' "$root" web public storage templates resources
+if [ ${#roots[@]} -gt 1 ]; then
+  rel=$(cd "$root" && pwd -P)
+  rel=${rel#"$(cd "$repo_root" && pwd -P)"/}
+  rel_re=$(printf '%s' "$rel" | sed 's/[][\.*^$()+?{}|]/\\&/g')
+  config_hits "repository root: paths into $rel/web/ or $rel/templates/ (now $rel/public/ and $rel/resources/views/)" \
+    "(^|[^A-Za-z0-9_-])(\./)?$rel_re/(web|templates)([/:\"'\`, )]|\$)" "$repo_root" "$rel"
+fi
+[ "$config_found" -eq 0 ] && ok "no build or config files point into web/ or templates/"
+
 section "Modules and custom PHP"
 for d in modules src app; do
   n=$(find "$root/$d" -name '*.php' 2>/dev/null | wc -l | tr -d ' ')

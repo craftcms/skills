@@ -28,6 +28,7 @@ Both serve sites on the host's PHP, so the PHP version is per site:
 - Isolate the site to PHP 8.5 after the Stage 0 baseline and before `composer update`, and use the `herd`/`valet` proxies for every PHP and Composer command from then on. The plain `php` on the PATH is the global version, which may not be 8.5.
 - `craft6-revamp` needs PHP 8.2 or newer and runs on any PHP the host has.
 - No web server config changes are needed. Valet serves a project with the Laravel driver once `public/index.php` and `artisan` both exist, which is the case after the tool runs, and before that with its Craft driver from `web/`. Herd builds on Valet, so expect the same, but this is only checked against Valet's source. If the web root wasn't renamed to `public/`, the Laravel driver won't match: rename it, or add a custom driver.
+- If the Craft project is in a subdirectory of the repository, the site must be linked from that folder (`herd link` / `valet link` run in it), not the repository root: the Laravel driver looks for `public/index.php` and `artisan` in the linked folder. A custom driver that pointed at `<folder>/web` needs `<folder>/public` instead.
 - The site URL stays `http(s)://<folder>.test`. Keep `APP_URL` and the site base URLs on that host, with `https` if the site is secured (`herd secure` / `valet secure`).
 - The database runs separately: Herd Pro services, DBngin, or Homebrew. Check `DB_HOST`, `DB_PORT` and the socket in `.env`. Herd Pro also catches mail; otherwise use the `log` mailer while testing.
 
@@ -38,7 +39,7 @@ Both serve sites on the host's PHP, so the PHP version is per site:
 
 ## Docker or another container setup
 
-Treat it like DDEV: run Composer and Artisan inside the container, and switch the image to PHP 8.5 and the docroot to `public/` before `composer update`.
+Treat it like DDEV: run Composer and Artisan inside the container, and switch the image to PHP 8.5 and the docroot to `public/` before `composer update`. When the Craft project is in a subdirectory, the compose file and Dockerfile usually sit at the repository root, where craft6-revamp doesn't look: update their volume mounts and docroot paths (`./app/web` → `./app/public`) and any `working_dir` by hand.
 
 ## Running a local server
 
