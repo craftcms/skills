@@ -106,6 +106,7 @@ config_hits "paths into web/ or templates/ (now public/ and resources/views/)" \
 if [ ${#roots[@]} -gt 1 ]; then
   rel=$(cd "$root" && pwd -P)
   rel=${rel#"$(cd "$repo_root" && pwd -P)"/}
+  # shellcheck disable=SC2016 # the $ is a literal regex character
   rel_re=$(printf '%s' "$rel" | sed 's/[][\.*^$()+?{}|]/\\&/g')
   config_hits "repository root: paths into $rel/web/ or $rel/templates/ (now $rel/public/ and $rel/resources/views/)" \
     "(^|[^A-Za-z0-9_-])(\./)?$rel_re/(web|templates)([/:\"'\`, )]|\$)" "$repo_root" "$rel"
