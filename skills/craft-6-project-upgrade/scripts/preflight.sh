@@ -23,6 +23,13 @@ if ! command -v php >/dev/null 2>&1; then
   exit 1
 fi
 
+# A Craft project can live in a subdirectory of its repository, with .ddev/ and CI files at the repository root.
+repo_root=$(git -C "$root" rev-parse --show-toplevel 2>/dev/null || true)
+roots=("$root")
+if [ -n "$repo_root" ] && [ "$(cd "$repo_root" && pwd -P)" != "$(cd "$root" && pwd -P)" ]; then
+  roots+=("$repo_root")
+fi
+
 section() { printf '\n== %s ==\n' "$1"; }
 ok() { printf '  ok    %s\n' "$1"; }
 info() { printf '  info  %s\n' "$1"; }
@@ -48,7 +55,14 @@ grep_hits() {
 }
 
 section "PHP"
-[ -f "$root/.ddev/config.yaml" ] && info "DDEV config found: if you work in DDEV, run PHP, Composer and Artisan through ddev (the tool sets DDEV to PHP 8.5) and ignore the host PHP check"
+if [ ${#roots[@]} -gt 1 ]; then
+  info "the project is in a subdirectory of the repository ($repo_root): craft6-revamp only changes files under $root, so update DDEV, CI and deploy files at the repository root by hand"
+fi
+if [ -f "$root/.ddev/config.yaml" ]; then
+  info "DDEV config found: if you work in DDEV, run PHP, Composer and Artisan through ddev (the tool sets DDEV to PHP 8.5) and ignore the host PHP check"
+elif [ ${#roots[@]} -gt 1 ] && [ -f "$repo_root/.ddev/config.yaml" ]; then
+  warn "DDEV config at the repository root ($repo_root/.ddev): the tool won't update it. Set php_version to 8.5, the docroot to the project's public/ folder, and remove CRAFT_CMD_ROOT yourself; run PHP, Composer and Artisan through ddev and ignore the host PHP check"
+fi
 cli_php=$(php -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;')
 case "$cli_php" in
   8.5|8.6|9.*) ok "host PHP $cli_php can run Craft 6" ;;
@@ -57,11 +71,15 @@ esac
 
 section "Deploy and infrastructure files"
 deploy_files=0
-for f in .github/workflows deploy.php .platform.app.yaml .platform docker-compose.yml Dockerfile fly.toml render.yaml nginx.conf .buddy buddy.yml; do
-  [ -e "$root/$f" ] && { warn "$f: review paths (web/ -> public/, config/ -> config/craft/), the PHP version, and craft CLI commands"; deploy_files=1; }
+for r in "${roots[@]}"; do
+  where=""
+  [ "$r" != "$root" ] && where="repository root: "
+  for f in .github/workflows deploy.php .platform.app.yaml .platform docker-compose.yml Dockerfile fly.toml render.yaml nginx.conf .buddy buddy.yml; do
+    [ -e "$r/$f" ] && { warn "$where$f: review paths (web/ -> public/, config/ -> config/craft/), the PHP version, craft CLI commands, and anything that deletes storage/ contents"; deploy_files=1; }
+  done
+  grep -rnE 'craft (queue|up|migrate|project-config|clear-caches)' "$r"/.github "$r"/deploy.php "$r"/*.sh 2>/dev/null | head -5 | sed "s|^$r/|$where|; s/^/  info  CLI invocation to review: /"
 done
 [ "$deploy_files" -eq 0 ] && ok "no known deploy or infrastructure files"
-grep -rnE 'craft (queue|up|migrate|project-config)' "$root"/.github "$root"/deploy.php "$root"/*.sh 2>/dev/null | head -5 | sed 's/^/  info  CLI invocation to review: /'
 
 section "Modules and custom PHP"
 for d in modules src app; do
@@ -77,7 +95,8 @@ if [ -d "$tpl" ]; then
   info "${tpl#$root/}/ has $(find "$tpl" -type f | wc -l | tr -d ' ') file(s)"
   grep_hits "craft.app (needs facades before ejecting)" 'craft\.app\b' "$tpl"
   grep_hits "deprecated filters (filterByValue, firstWhere, index, purify, ucfirst)" '\|\s*(filterByValue|firstWhere|index|purify|ucfirst)\b' "$tpl"
-  grep_hits "view.* (Yii view object: use HtmlStack, include() or renderObjectTemplate())" '\bview\.[a-zA-Z]+|\{%\s*(js|css|script|html)\b' "$tpl"
+  grep_hits "view.* (Yii view object: use HtmlStack, include() or renderObjectTemplate())" '\bview\.[a-zA-Z]+' "$tpl"
+  grep_hits "{% css %}/{% js %} with a file URL (native in Craft 6, but no longer adds ?v= cache-busting)" "\{%\s*(css|js)\s+['\"][^'\"]+\.(css|js)(\?[^'\"]*)?['\"]" "$tpl"
   grep_hits "flash and session access (errors / old() replace these)" 'getFlash|setFlash|\bsession\.|craft\.app\.session' "$tpl"
   grep_hits "categories, tags or globals" 'craft\.(categories|tags|globalSets)\b|\{%\s*set\s+\w+\s*=\s*craft\.globals' "$tpl"
   grep_hits "asset setTransform() (use asset.transform({...}) and read the result)" '\.setTransform\(' "$tpl"

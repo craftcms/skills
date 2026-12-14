@@ -12,6 +12,7 @@ The recommended setup. Run PHP tools through DDEV so they use the container's PH
 - `craft6-revamp` runs on the host (it only edits files), or in a throwaway Docker container (see [upgrade docs](https://craftcms.com/docs/6.x/upgrade.html#performing-the-upgrade)).
 - After the tool changes `.ddev/config.yaml` (`type: laravel`, `php_version: "8.5"`, `docroot: public`), run `ddev restart` before `ddev composer update`. The `laravel` project type means `ddev craft` no longer exists: use `ddev artisan` or `ddev php craft`.
 - DDEV sets database variables itself for the `laravel` type, so check `.ddev/.env*` and `.env` don't conflict.
+- If the Craft project is in a subdirectory and `.ddev/` is at the repository root (`composer_root: app`, `docroot: app/web`), the tool doesn't touch DDEV. Edit `.ddev/config.yaml` yourself: `php_version: "8.5"`, `docroot: app/public`, and remove a `CRAFT_CMD_ROOT` entry from `web_environment`. Edit the file rather than running `ddev config`, which can rewrite `.env`. With `type: craftcms` kept, DDEV regenerates `.ddev/.env.web` for the new web root on restart, and there is no `ddev artisan`: use `ddev exec php app/artisan ...` (and `ddev php app/craft ...`). `ddev composer` still runs in `composer_root`.
 - `ddev launch` opens the site, and Mailpit (`ddev mailpit`) catches email from the default mail config.
 
 ## Laravel Herd or Valet
