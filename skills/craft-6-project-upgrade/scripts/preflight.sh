@@ -128,7 +128,6 @@ if [ -d "$tpl" ]; then
   grep_hits "craft.app (needs facades before ejecting)" 'craft\.app\b' "$tpl"
   grep_hits "deprecated filters (filterByValue, firstWhere, index, purify, ucfirst)" '\|\s*(filterByValue|firstWhere|index|purify|ucfirst)\b' "$tpl"
   grep_hits "view.* (Yii view object: use HtmlStack, include() or renderObjectTemplate())" '\bview\.[a-zA-Z]+' "$tpl"
-  grep_hits "{% css %}/{% js %} with a file URL (native in Craft 6, but no longer adds ?v= cache-busting)" "\{%\s*(css|js)\s+['\"][^'\"]+\.(css|js)(\?[^'\"]*)?['\"]" "$tpl"
   grep_hits "flash and session access (errors / old() replace these)" 'getFlash|setFlash|\bsession\.|craft\.app\.session' "$tpl"
   grep_hits "categories, tags or globals" 'craft\.(categories|tags|globalSets)\b|\{%\s*set\s+\w+\s*=\s*craft\.globals' "$tpl"
   grep_hits "asset setTransform() (use asset.transform({...}) and read the result)" '\.setTransform\(' "$tpl"
