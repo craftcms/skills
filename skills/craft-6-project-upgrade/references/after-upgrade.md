@@ -51,7 +51,7 @@ The adapter keeps most Twig working. Before removing it:
 - `craft.categories`, `craft.tags`, `craft.globalSets` and global set variables: if the `entrify/*` commands ran, the content is now entries: query entries, or singles via the `Sections` facade. If they didn't, these stay legacy elements that only work with the adapter (**adapter only**).
 - `where()`, `andWhere()`, `orWhere()` with Yii-style array conditions: Laravel query builder syntax.
 - SQL expressions as strings in `orderBy()`, `select()` or `groupBy()`, such as `orderBy('FIELD(id, 3, 1)')` or `select('count(*) as total')`: Craft 6 throws an error for these. Wrap them in `expression('…')` in Twig (`DB::raw()` in PHP). `orderBy('random()')` and `orderBy('rand()')` still work.
-- `asset.setTransform({...})` followed by `asset.url`, `asset.width` or `asset.getImg()`: use the result of `asset.transform({...})` instead (`.url`, `.width`, `.height`, `.mimeType`), for example `{% set image = asset.transform({ width: 650 }) %}` and then `image.url`. Passing a transform to `asset.url()` is deprecated too. For `asset.getSrcset()` after `setTransform()`, pass the transform as the second argument: `asset.getSrcset(['1x', '2x'], { width: 650 })`.
+- `asset.setTransform({...})` followed by `asset.url`, `asset.width` or `asset.getImg()`: use the result of `asset.transform({...})` instead (`.url`, `.width`, `.height`, `.mimeType`), for example `{% set image = asset.transform({ width: 650 }) %}` and then `image.url`. Passing a transform to `asset.url()` is deprecated too.
 
 ## Modules
 
