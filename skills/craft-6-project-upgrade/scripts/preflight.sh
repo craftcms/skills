@@ -58,10 +58,25 @@ esac
 section "Deploy and infrastructure files"
 deploy_files=0
 for f in .github/workflows deploy.php .platform.app.yaml .platform docker-compose.yml Dockerfile fly.toml render.yaml nginx.conf .buddy buddy.yml; do
-  [ -e "$root/$f" ] && { warn "$f: review paths (web/ -> public/, config/ -> config/craft/), the PHP version, and craft CLI commands"; deploy_files=1; }
+  [ -e "$root/$f" ] && { warn "$f: review paths (web/ -> public/, config/ -> config/craft/), the PHP version, craft CLI commands, and anything that deletes storage/ contents"; deploy_files=1; }
 done
 [ "$deploy_files" -eq 0 ] && ok "no known deploy or infrastructure files"
-grep -rnE 'craft (queue|up|migrate|project-config)' "$root"/.github "$root"/deploy.php "$root"/*.sh 2>/dev/null | head -5 | sed 's/^/  info  CLI invocation to review: /'
+grep -rnE 'craft (queue|up|migrate|project-config|clear-caches)' "$root"/.github "$root"/deploy.php "$root"/*.sh 2>/dev/null | head -5 | sed 's/^/  info  CLI invocation to review: /'
+
+section "Front-end build and config paths"
+# Build tools and other config often point into web/ (build output) and templates/ (Tailwind content globs).
+build_hits=$(find "$root" -maxdepth 3 \( -path "$root/node_modules" -o -path "$root/vendor" -o -path "$root/.git" \
+  -o -path "$root/web" -o -path "$root/public" -o -path "$root/storage" -o -path "$root/templates" -o -path "$root/resources" \) -prune \
+  -o -type f \( -name package.json -o -name 'vite.config.*' -o -name 'webpack*.js' -o -name 'tailwind.config.*' \
+  -o -name 'postcss.config.*' -o -name '*.css' -o -name '*.scss' -o -name '*.pcss' -o -name 'docker-compose*.y*ml' \
+  -o -name 'compose*.y*ml' -o -name 'Dockerfile*' -o -name .gitignore -o -name Makefile \) \
+  -exec grep -nHE '(^|["'"'"'`(, =/])((\./)?web/|\./web([:"'"'"'`, )]|$)|(\./)?templates([/"'"'"'`, )]|$))' {} + 2>/dev/null || true)
+if [ -n "$build_hits" ]; then
+  warn "paths into web/ or templates/ (now public/ and resources/views/): $(printf '%s\n' "$build_hits" | wc -l | tr -d ' ') hit(s)"
+  printf '%s\n' "$build_hits" | head -n "${MAX_HITS:-5}" | sed "s|^$root/||; s|^|          |"
+else
+  ok "no build or config files point into web/ or templates/"
+fi
 
 section "Modules and custom PHP"
 for d in modules src app; do
@@ -77,7 +92,7 @@ if [ -d "$tpl" ]; then
   info "${tpl#$root/}/ has $(find "$tpl" -type f | wc -l | tr -d ' ') file(s)"
   grep_hits "craft.app (needs facades before ejecting)" 'craft\.app\b' "$tpl"
   grep_hits "deprecated filters (filterByValue, firstWhere, index, purify, ucfirst)" '\|\s*(filterByValue|firstWhere|index|purify|ucfirst)\b' "$tpl"
-  grep_hits "view.* (Yii view object: use HtmlStack, include() or renderObjectTemplate())" '\bview\.[a-zA-Z]+|\{%\s*(js|css|script|html)\b' "$tpl"
+  grep_hits "view.* (Yii view object: use HtmlStack, include() or renderObjectTemplate())" '\bview\.[a-zA-Z]+' "$tpl"
   grep_hits "flash and session access (errors / old() replace these)" 'getFlash|setFlash|\bsession\.|craft\.app\.session' "$tpl"
   grep_hits "categories, tags or globals" 'craft\.(categories|tags|globalSets)\b|\{%\s*set\s+\w+\s*=\s*craft\.globals' "$tpl"
   grep_hits "asset setTransform() (use asset.transform({...}) and read the result)" '\.setTransform\(' "$tpl"

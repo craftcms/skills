@@ -28,18 +28,24 @@ Craft's own config files now live in `config/craft/`. Laravel's live in `config/
 
 ## Email
 
-Configure a mailer in `config/mail.php` (`MAIL_MAILER`, `MAIL_HOST`, ... in `.env`) that matches the old Settings > Email transport. Sendmail → `sendmail`, SMTP → `smtp`, Mailgun/Postmark/SES → the Laravel transport (may need a Composer package). Test with `php artisan craft:mailer:test`, and check where the message went: with `MAIL_MAILER=log` it "succeeds" without sending. While the adapter is installed, the transport saved in Settings > Email (including a mail plugin's) keeps working as the `craft-transport` mailer, unless `MAIL_MAILER` or a mailer in Settings > Email is set. Before removing a mail transport plugin, `composer require` the Symfony transport it pulled in (for example `symfony/mailgun-mailer` and `symfony/http-client`), or sending fails. Set `MAIL_FROM_ADDRESS` and `MAIL_FROM_NAME`; without them Laravel sends as `hello@example.com`. Password reset and verification emails are now queued, so a queue worker must run. If the old transport can't be reproduced locally, use `MAIL_MAILER=log` (or Mailpit) for development and keep the real settings for production in the deployment's `.env`.
+Configure a mailer in `config/mail.php` (`MAIL_MAILER`, `MAIL_HOST`, ... in `.env`) that matches the old Settings > Email transport. Sendmail → `sendmail` (see below), SMTP → `smtp`, Mailgun/Postmark/SES → the Laravel transport (may need a Composer package). Test with `php artisan craft:mailer:test`, and check where the message went: with `MAIL_MAILER=log` it "succeeds" without sending. While the adapter is installed, the transport saved in Settings > Email (including a mail plugin's) keeps working as the `craft-transport` mailer, unless `MAIL_MAILER` or a mailer in Settings > Email is set. Before removing a mail transport plugin, `composer require` the Symfony transport it pulled in (for example `symfony/mailgun-mailer` and `symfony/http-client`), or sending fails. Set `MAIL_FROM_ADDRESS` and `MAIL_FROM_NAME`; without them Laravel sends as `hello@example.com`. Password reset and verification emails are now queued, so a queue worker must run. If the old transport can't be reproduced locally, use `MAIL_MAILER=log` (or Mailpit) for development and keep the real settings for production in the deployment's `.env`.
+
+Sendmail: Craft 5's Sendmail transport, with no command set, used PHP's `sendmail_path` setting. Laravel's `sendmail` mailer ignores it and runs `/usr/sbin/sendmail -bs -i`, which may not exist (DDEV has no `/usr/sbin/sendmail`; its `sendmail_path` points at Mailpit) or may differ from what the server used. Set `MAIL_SENDMAIL_PATH`, or keep Craft 5's behavior in `config/mail.php`: `'path' => env('MAIL_SENDMAIL_PATH', ini_get('sendmail_path') ?: '/usr/sbin/sendmail -bs -i')`.
 
 ## Filesystems and assets
 
 Craft filesystems are gone. Each becomes a Laravel disk in `config/filesystems.php`, keyed by the filesystem's **handle**. The tool prints a suggestion for each. Local filesystems map to the `local` driver with `root` and `url`. The suggestions use `public_path()`, `storage_path()` and `env()`; check the paths and that each `env()` variable is set. Add the disks before `craft:up`. Then check that asset URLs and image transforms still resolve, including on every site.
 
+- Craft 6 stores transforms under a `_<volume-uid>/` prefix, so transforms generated on Craft 5 aren't reused: each is generated again on first view, which needs write access to the bucket. Features the filesystem plugin provided, such as CloudFront invalidation, don't carry over to a Laravel disk.
+
 ## Templates
 
-Templates live in `resources/views/`. The adapter keeps most Twig working. Before removing it:
+Templates live in `resources/views/`. Front-end build config doesn't move with them: Tailwind `content` globs and `@source` paths that point at `templates/` stop matching, so classes used only in templates silently disappear from the CSS, and Vite, webpack or Mix output written to `web/` lands in a folder that no longer exists. Point them at `resources/views/` and `public/`, and rebuild. The preflight script lists the paths it finds.
+
+The adapter keeps most Twig working. Before removing it:
 
 - `craft.app.*` → facades (`Request.get()`, `Sites`, `Entries`, ...). See the table in the [compatibility docs](https://craftcms.com/docs/6.x/compatibility.html#services).
-- `view.*` (`registerJs`, `registerCssFile`, `getAssetManager`, ...) → `HtmlStack`, `include()`, `renderObjectTemplate()`.
+- `view.*` (`registerJs`, `registerCssFile`, `getAssetManager`, ...) → `HtmlStack`, `include()`, `renderObjectTemplate()`. The `{% css %}`, `{% js %}`, `{% script %}` and `{% html %}` tags are native in Craft 6 and need no change.
 - Filters: `filterByValue` → `where`, `firstWhere` with closures only, `index` → `collect(x).keyBy()`, `purify` → `sanitize`, `ucfirst` → `capitalize`.
 - Front-end forms: errors come from the global `errors` (`errors.has('field')`, `errors.get('field')`), submitted values from `old('field')`.
 - `craft.categories`, `craft.tags`, `craft.globalSets` and global set variables: if the `entrify/*` commands ran, the content is now entries: query entries, or singles via the `Sections` facade. If they didn't, these stay legacy elements that only work with the adapter (**adapter only**).
@@ -53,14 +59,18 @@ A Craft 5 module is loaded through the adapter, so code using `Craft::$app`, Yii
 
 ## Deployment
 
-Paths changed (`web/` → `public/`, `config/` → `config/craft/`, `storage/` gets `framework/`), PHP is 8.5, and the CLI is `php artisan` with `:` separators (`php craft` still works and accepts the old `/` syntax). Review the web server docroot, symlinked or persistent directories, deploy scripts, CI, cron jobs (consider Laravel's scheduler: `php artisan schedule:run` every minute) and queue workers (`php artisan queue:work`).
+Paths changed (`web/` → `public/`, `config/` → `config/craft/`, `storage/` gets `framework/`), PHP is 8.5, and the CLI is `php artisan` with `:` separators (`php craft` still works and accepts the old `/` syntax). Review the web server docroot, symlinked or persistent directories, deploy scripts, CI, cron jobs and queue workers (`php artisan queue:work`).
+
+- **Server before code.** Switch the server to PHP 8.5 (including the CLI version deploy scripts and cron jobs call, which multi-PHP hosts set separately), point the docroot at `public/` and update `.env` before the first deploy. Copying the new files first takes the site down.
+- **The scheduler is required.** Craft 6 updates entry statuses (a future-dated post going live) from Laravel's scheduler, so the server needs `* * * * * php artisan schedule:run`.
+- **Keep `storage/` between deploys.** Laravel's file sessions, cache and compiled views live under `storage/framework/`. A deploy that replaces or syncs over the whole directory signs everyone out and drops logs.
 
 ## Verification
 
 Collect evidence, not impressions. Serve the site as described in [environments.md](environments.md#running-a-local-server), with `APP_URL` and the site's base URL (often `PRIMARY_SITE_URL`) matching.
 
 - **CLI:** `php artisan about`, `php artisan list | grep craft:`, `php artisan craft:up` (nothing to run). `php artisan migrate:status` only lists the app's own `database/migrations/`; "No migrations found" is normal when the project has none.
-- **Front end:** `curl -s -o /dev/null -w '%{http_code} %{url_effective}\n' -L <url>` for the home page and sample entries. Check the HTML has the expected content, not an error page.
+- **Front end:** `curl -s -o /dev/null -w '%{http_code} %{url_effective}\n' -L <url>` for the home page and sample entries. Check the HTML has the expected content, not an error page. Compare every element URL with the Stage 0 baseline, status codes included.
 - **Control panel:** `/admin/login` (or the `cpTrigger`) returns 200. Sign in with a real browser (for example `agent-browser`) and wait until the URL leaves the login page before navigating anywhere: navigating while the login request is in flight cancels it. With agent-browser, `wait --fn 'location.pathname !== "/admin/login"'` works; `wait --url` with a prefix can return too early. Then open the dashboard, an entry and Settings and check each final URL. A 200 on `/admin/login` after a redirect is a failure. Check the browser console after each save, not only on page load. Use a fresh browser session for the final JavaScript error check; old errors persist in a session.
 - **Saving:** edit an entry in the control panel, save, and read the value back from the database or the front end. Don't rely on the "Entry saved" toast alone.
 - **Queue:** after a save, `SELECT COUNT(*) FROM jobs` is non-zero; `php artisan queue:work --stop-when-empty` processes the jobs (`DONE`) and stops; then `jobs` and `failed_jobs` are empty and `php artisan queue:failed` reports none. An empty `--once` run proves nothing. Use Laravel's queue commands rather than the legacy `queue/*` ones.
@@ -80,4 +90,4 @@ Then create and save an entry, and request its URL.
 
 ## Removing the adapter
 
-See the [compatibility docs](https://craftcms.com/docs/6.x/compatibility.html#ejecting-the-adapter). In short: no plugin requires it (`composer why craftcms/yii2-adapter`), every **adapter only** item above is done, no project-owned deprecation warnings come back while the site is exercised, then `composer remove craftcms/yii2-adapter` and verify again. Expect errors from anything that still uses `craft\...` or Yii classes, including `config/craft/general.php` if it still uses `craft\config\GeneralConfig` or `craft\helpers\App`.
+See the [compatibility docs](https://craftcms.com/docs/6.x/compatibility.html#ejecting-the-adapter). In short: no plugin requires it (`composer why craftcms/yii2-adapter`), every **adapter only** item above is done, Utilities > Yii2 Loose Ends (`/admin/utilities/yii2-loose-ends`) lists nothing the project owns, no project-owned deprecation warnings come back while the site is exercised, then `composer remove craftcms/yii2-adapter` and verify again. Expect errors from anything that still uses `craft\...` or Yii classes, including `config/craft/general.php` if it still uses `craft\config\GeneralConfig` or `craft\helpers\App`.
