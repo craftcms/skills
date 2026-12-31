@@ -24,16 +24,23 @@ Craft 4 and 5 projects run Craft's Yii console commands through `php craft`. Cra
 - `php craft db/backup` and `db/restore` → `php artisan craft:db:backup` and `craft:db:restore`
 - `php craft project-config/touch` → `php artisan craft:pc:touch`
 - `php craft mcp/serve` → `php artisan craft:mcp:serve`
+- `php craft plugin/uninstall` → `php artisan craft:plugin:uninstall`
 
 Check `composer.lock` for the installed `craftcms/cms` version before you start, and check `php artisan help <command>` or `php craft help <command>` when a command or option isn't listed here.
 
 ## Changing project config
 
+Make schema and settings changes in a development environment, commit the YAML, and deploy it. Production should set `allowAdminChanges` to false, so nobody changes settings there that the next deploy would overwrite, and `allowUpdates` to false, so nobody updates packages from its control panel.
+
 Prefer Craft's MCP server for schema and settings changes, such as sections, entry types, fields, sites, user groups and plugin settings. It saves through Craft's own services, so the database and the YAML stay in sync, and plugin listeners run as they would in the control panel. Craft 5 and 6 include it; Craft 4 doesn't. Start it with `php craft mcp/serve --user=<admin username or email>`, which serves MCP over stdin and stdout, so register that command as an MCP server in the agent's configuration. Its config-changing tools need an admin user and `allowAdminChanges` set to true. Use the control panel for changes it can't make.
 
 Edit the YAML in `config/project/` by hand only when neither can make the change. Afterwards, run `php craft project-config/touch`, which updates `dateModified` in `project.yaml` so other environments see the change, then `php craft project-config/apply` to apply it locally.
 
-When a Git merge or rebase conflicts on `dateModified` in `project.yaml`, resolve the rest of the conflicts first, then run `php craft project-config/touch`. It writes a new `dateModified` and resolves that conflict.
+When a Git merge or rebase conflicts on `dateModified` in `project.yaml`, resolve the rest of the conflicts first, then run `php craft project-config/touch`. It writes a new `dateModified` and resolves that conflict. After merging another branch's project config changes, run `php craft project-config/apply` and check that `project-config/diff` reports no pending changes.
+
+### Removing a plugin
+
+Remove a plugin in two deploys. First uninstall it through Craft (the control panel, the MCP server, or `php craft plugin/uninstall <handle>`), which removes it from project config, and deploy that. Each environment's `craft up` then uninstalls it, running its uninstall migration to drop its tables. Only then remove its Composer package and deploy again. If the package goes first, the plugin's code is gone and can't uninstall itself, so its tables stay behind.
 
 ### Adding a second site
 
@@ -75,6 +82,10 @@ Leave `config/project/` alone from here until `craft up` writes it. Reverting it
 
 Run `composer update`, or `composer update <package> -W` for one package. Commit nothing yet.
 
+Before Craft 5.9, Craft's own updater (the control panel's Update buttons and `php craft update`) wrote exact versions into `composer.json`, such as `"craftcms/ckeditor": "4.11.4"`. `composer update` never moves a package pinned like that, so it can look up to date while the control panel still lists updates. Check `require` for exact versions. With the developer's agreement, change them to caret constraints such as `^4.11.4`, then update. Keep to one update method afterwards: Composer, or Craft's updater, not both.
+
+Craft's updater stops at the versions each license allows, and Composer doesn't. If `craft up` lists licensing issues, tell the developer which packages are past their license.
+
 Composer blocks package versions affected by a security advisory, which can stop the whole update with `found <package>[...] but these were not loaded, because they are affected by security advisories`. Then:
 
 - Run `composer audit --locked` to see each advisory and its affected version range.
@@ -115,6 +126,10 @@ A change to a setting that no migration explains, such as a plugin's settings re
 - `composer audit` reports no advisories, or the developer knows about the ones left.
 
 Commit `composer.json`, `composer.lock` and `config/project/` together. In the report, list the main version changes, any constraint you raised and why, the migrations that ran, and the project config changes. If the migrations ran on a fresh install instead of real content, say so: they first run against real data when the update deploys.
+
+### Deploying
+
+Each environment runs `composer install` and then `php craft up --interactive=0`. Use `craft up` rather than `migrate/all` and `project-config/apply` separately: it runs Craft's and plugins' migrations, applies project config, and runs content migrations last, so a content migration can use a field added in the same deploy.
 
 ## Gotchas
 

@@ -79,6 +79,8 @@ Develops and maintains Craft CMS 4, 5 and 6 projects (sites): changing project c
 
 - Making config changes through Craft's MCP server, and `project-config/touch` after hand edits and for `dateModified` conflicts
 - Keeping user groups' access to the first site when adding a second site
+- Removing a plugin in two deploys, so its uninstall migration runs
+- Exact versions pinned by Craft's updater, and deploying with `craft up`
 - Getting a database that matches the committed project config, including in a fresh sandbox
 - Plugins that rewrite their settings during `craft install` or `project-config/apply --force`
 - Composer updates blocked by security advisories
