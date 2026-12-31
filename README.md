@@ -64,6 +64,30 @@ Upgrades a Craft 5 project (site) to Craft 6 in stages: preflight on 5.x, run th
 
 ---
 
+### craft-development
+
+Develops and maintains Craft CMS 4, 5 and 6 projects (sites): changing project config safely, and updating Craft and plugins so that `craft up` writes the project config changes deploys need.
+
+**Use when:**
+
+- Changing sections, fields, sites, user groups, or other project config
+- Resolving a project config merge conflict
+- Updating Craft, plugins, or other Composer dependencies in a Craft project
+- Running migrations and committing the resulting project config changes
+
+**Covers:**
+
+- Making config changes through Craft's MCP server, and `project-config/touch` after hand edits and for `dateModified` conflicts
+- Keeping user groups' access to the first site when adding a second site
+- Removing a plugin in two deploys, so its uninstall migration runs
+- Exact versions pinned by Craft's updater, and deploying with `craft up`
+- Getting a database that matches the committed project config, including in a fresh sandbox
+- Plugins that rewrite their settings during `craft install` or `project-config/apply --force`
+- Composer updates blocked by security advisories
+- Running `craft up`, reviewing the project config diff, and verifying the result
+
+---
+
 ### craft-translations
 
 Translates Craft CMS and plugin control panel strings, using the same terms as Craft's own translations so the whole ecosystem reads consistently.
@@ -98,6 +122,7 @@ Or install specific skills:
 npx skills add craftcms/skills --skill craft-6-plugin-development
 npx skills add craftcms/skills --skill craft-6-plugin-upgrade
 npx skills add craftcms/skills --skill craft-6-project-upgrade
+npx skills add craftcms/skills --skill craft-development
 npx skills add craftcms/skills --skill craft-translations
 ```
 
