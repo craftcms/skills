@@ -112,9 +112,9 @@ On a disposable database, you can drop and recreate it and repeat step 1 instead
 
 ### 4. Review the project config diff
 
-Read every change in `git diff config/project`. Expect:
+Read every change in `git diff config/project`. An update whose packages didn't change their schema versions, such as a patch release with no migrations, can leave `config/project/` unchanged; that's expected. Otherwise, expect:
 
-- `schemaVersion` changes in `project.yaml` for Craft and each updated plugin, and a new `dateModified`.
+- `schemaVersion` changes in `project.yaml` for Craft and each updated plugin whose schema version changed, and a new `dateModified`.
 - Changes that a migration in the output explains, such as a new setting with its default, or settings moving between files when a plugin's major version restructures its config.
 
 A change to a setting that no migration explains, such as a plugin's settings resetting to defaults or a feature turning on, means the process went wrong, usually in step 1. Find the code that wrote it (search the plugin's `src/` for `savePluginSettings` and for `Event::on` listeners on section, entry type or field saves) and fix the process. Don't commit it, and don't hand-edit the YAML to hide it.
