@@ -54,7 +54,7 @@ The goal is a commit with `composer.json`, `composer.lock` and the `config/proje
 
 ### 1. Start from a database that matches the committed project config
 
-Before changing any package, you need a database on the **current** versions, with `php craft project-config/diff` reporting `No pending project config YAML changes.` Use the first that is available:
+Start from a clean Git working tree, so the update's changes are the only ones in the diff and resetting files later loses nothing; ask the developer to commit or stash other work first. Before changing any package, you need a database on the **current** versions, with `php craft project-config/diff` reporting `No pending project config YAML changes.` Use the first that is available:
 
 1. The developer's local database, or a backup of production restored with `php craft db/restore <file>`. This is the best choice: the migrations then run against real content.
 2. A fresh install, when no database exists (for example in a sandbox or CI). Install the **old** lock file first: `composer install`, then `php craft install --interactive=0 --email=... --username=... --password=... --site-name=... --site-url=... --language=...`, which installs from the committed project config. Installing after `composer update` fails with `Craft CMS is Composer-installed with schema version X, but project.yaml expects Y.`
@@ -99,12 +99,12 @@ Run `php craft up --interactive=0`. It applies Craft's, plugins' and content mig
 
 If it ends with `Your project config files were created for different versions of Craft and/or plugins than what's currently installed`, the database and the YAML didn't match before the update, and the YAML is unchanged. If it migrated without changing `config/project/`, check the settings in step 1. Don't fill the gap with `php craft project-config/write`: it writes whatever is in the database, including any drift from step 1.
 
-To retry, put the database, packages and files back to where step 1 left them. Resetting the files alone leaves a database that is already migrated, and those migrations won't run again:
+To retry, put the database, packages and files back to where step 1 left them. Resetting the files alone leaves a database that is already migrated, and those migrations won't run again. `--drop-all-tables` also removes tables the failed migrations created, which the backup doesn't contain:
 
 ```sh
 git checkout composer.json composer.lock config/project
 composer install
-php craft db/restore <backup from step 1>
+php craft db/restore <backup from step 1> --drop-all-tables
 php craft project-config/diff   # must report no pending changes
 ```
 
