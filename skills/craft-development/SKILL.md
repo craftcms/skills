@@ -19,7 +19,7 @@ Craft 4 and 5 projects run Craft's Yii console commands through `php craft`. Cra
 - `php craft install` → `php artisan craft:install`, whose options are camelCase: `--siteName` and `--siteUrl` instead of `--site-name` and `--site-url`
 - `php craft project-config/apply`, `project-config/diff` and `project-config/write` → `php artisan craft:project-config:apply`, `craft:project-config:diff` and `craft:project-config:write`
 - `php craft migrate/all` → `php artisan craft:migrate:all`
-- `php craft db/restore` → check `php artisan list craft` for the installed version's name, rather than guessing it
+- `php craft db/backup` and `db/restore` → `php artisan craft:db:backup` and `craft:db:restore`
 
 Check `composer.lock` for the installed `craftcms/cms` version before you start, and check `php artisan help <command>` or `php craft help <command>` when a command or option isn't listed here.
 
@@ -44,6 +44,13 @@ php craft project-config/diff   # must report no pending changes
 
 Run `project-config/apply` without `--force`. `--force` re-saves every section and entry type, which fires those plugin listeners again and rewrites the same settings.
 
+Check that Craft can write the YAML in this environment. Otherwise `craft up` migrates the database and leaves `config/project/` unchanged:
+
+- `allowAdminChanges` must be true in general config. Craft 5 and 6 make project config read-only when it's false, and `craft up` then skips the YAML write.
+- `writeYamlAutomatically` must be on. Craft turns it off when `CRAFT_EPHEMERAL` is true, and `config/app.php` can override the `projectConfig` component to turn it off.
+
+Back up the database now with `php craft db/backup`, and note the file it writes. That backup is the way back if the update goes wrong. Don't count on `craft up` for it: it skips its own backup when `backupOnUpdate` is false, or when `--noBackup` is passed.
+
 Leave `config/project/` alone from here until `craft up` writes it. Reverting it between the install and the update puts the YAML out of step with the database, and `craft up` then refuses to write it.
 
 ### 2. Update the packages
@@ -59,9 +66,20 @@ Composer blocks package versions affected by a security advisory, which can stop
 
 ### 3. Run `craft up`
 
-Run `php craft up --interactive=0`. It backs up the database, applies Craft's, plugins' and content migrations, and writes the resulting project config changes to `config/project/`.
+Run `php craft up --interactive=0`. It applies Craft's, plugins' and content migrations, and writes the resulting project config changes to `config/project/`.
 
-If it ends with `Your project config files were created for different versions of Craft and/or plugins than what's currently installed`, the database and the YAML didn't match before the update, and the YAML is unchanged. Don't fill the gap with `php craft project-config/write`: it writes whatever is in the database, including any drift from step 1. Reset the files (`git checkout composer.json composer.lock config/project`), go back to step 1, and repeat.
+If it ends with `Your project config files were created for different versions of Craft and/or plugins than what's currently installed`, the database and the YAML didn't match before the update, and the YAML is unchanged. If it migrated without changing `config/project/`, check the settings in step 1. Don't fill the gap with `php craft project-config/write`: it writes whatever is in the database, including any drift from step 1.
+
+To retry, put the database, packages and files back to where step 1 left them. Resetting the files alone leaves a database that is already migrated, and those migrations won't run again:
+
+```sh
+git checkout composer.json composer.lock config/project
+composer install
+php craft db/restore <backup from step 1>
+php craft project-config/diff   # must report no pending changes
+```
+
+On a disposable database, you can drop and recreate it and repeat step 1 instead of restoring.
 
 ### 4. Review the project config diff
 
