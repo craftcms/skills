@@ -1,15 +1,27 @@
 ---
 name: craft-development
-description: Develops and maintains Craft CMS 5 projects (sites), starting with updating Craft and plugins - getting a database that matches the committed project config, running composer update and craft up, handling Composer security advisory blocks, and reviewing the project config changes before committing. Use when asked to update Craft, update plugins, update Composer dependencies, or run migrations on a Craft project. For moving a Craft 5 site to Craft 6, use craft-6-project-upgrade.
+description: Develops and maintains Craft CMS 4, 5 and 6 projects (sites), starting with updating Craft and plugins - getting a database that matches the committed project config, running composer update and craft up, handling Composer security advisory blocks, and reviewing the project config changes before committing. Use when asked to update Craft, update plugins, update Composer dependencies, or run migrations on a Craft project. For major-version upgrades, such as Craft 5 to Craft 6, use craft-6-project-upgrade or Craft's upgrade guide instead.
 license: MIT
-compatibility: Craft CMS 5 projects (written against 5.12), PHP and Composer 2.9 or later, and a MySQL, MariaDB or PostgreSQL database for the project.
+compatibility: Craft CMS 4, 5 and 6 projects (written against 5.12; Craft 4 and 6 command names checked against their source in December 2026), PHP and Composer 2.9 or later, and a MySQL, MariaDB or PostgreSQL database for the project.
 ---
 
 # Developing Craft CMS projects
 
 A Craft project keeps its schema and settings (sections, fields, entry types, plugin settings, schema versions) in two places: the database and the YAML files in `config/project/`, called project config. Most work on a Craft project has to keep the two in sync, and the committed YAML is what other environments apply when they deploy.
 
-Use the project's own tooling. With DDEV, prefix commands with `ddev` (`ddev composer`, `ddev craft`). Otherwise run `php craft` with the PHP version and extensions the project's `composer.json` requires.
+Use the project's own tooling. With DDEV, prefix commands with `ddev` (`ddev composer`, `ddev craft`, `ddev artisan`). Otherwise run them with the PHP version and extensions the project's `composer.json` requires.
+
+## Commands by Craft version
+
+Craft 4 and 5 projects run Craft's Yii console commands through `php craft`. Craft 6 projects are Laravel applications, so Craft's commands run through `php artisan` with a `craft:` prefix. The steps below use the Craft 4 and 5 names; on Craft 6, use these instead:
+
+- `php craft up` → `php artisan craft:up`
+- `php craft install` → `php artisan craft:install`, whose options are camelCase: `--siteName` and `--siteUrl` instead of `--site-name` and `--site-url`
+- `php craft project-config/apply`, `project-config/diff` and `project-config/write` → `php artisan craft:project-config:apply`, `craft:project-config:diff` and `craft:project-config:write`
+- `php craft migrate/all` → `php artisan craft:migrate:all`
+- `php craft db/restore` → check `php artisan list craft` for the installed version's name, rather than guessing it
+
+Check `composer.lock` for the installed `craftcms/cms` version before you start, and check `php artisan help <command>` or `php craft help <command>` when a command or option isn't listed here.
 
 ## Updating Craft and plugins
 
@@ -70,5 +82,5 @@ Commit `composer.json`, `composer.lock` and `config/project/` together. In the r
 
 ## Gotchas
 
-- Craft's `bootstrap.php` loads `.env` with `Dotenv::createUnsafeMutable()`, so values in `.env` override variables set on the command line. `CRAFT_DB_DATABASE=other php craft ...` still uses the database named in `.env`. To switch databases, edit `.env`.
-- `php craft install` from project config also installs every plugin in it, so plugin install hooks run against a site whose sections and fields are still being created.
+- In Craft 4 and 5, the starter project's `bootstrap.php` loads `.env` with `Dotenv::createUnsafeMutable()`, so values in `.env` override variables set on the command line: `CRAFT_DB_DATABASE=other php craft ...` still uses the database named in `.env`. To switch databases, edit `.env`. Craft 6 loads `.env` the Laravel way, where variables already set in the environment win.
+- Installing Craft from project config also installs every plugin in it, so plugin install hooks run against a site whose sections and fields are still being created.

@@ -66,7 +66,7 @@ Upgrades a Craft 5 project (site) to Craft 6 in stages: preflight on 5.x, run th
 
 ### craft-development
 
-Develops and maintains Craft CMS 5 projects (sites), starting with updating Craft and plugins so that `craft up` writes the project config changes deploys need.
+Develops and maintains Craft CMS 4, 5 and 6 projects (sites), starting with updating Craft and plugins so that `craft up` writes the project config changes deploys need.
 
 **Use when:**
 
