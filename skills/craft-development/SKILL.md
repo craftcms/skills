@@ -1,6 +1,6 @@
 ---
 name: craft-development
-description: Develops and maintains Craft CMS 4, 5 and 6 projects (sites), starting with updating Craft and plugins - getting a database that matches the committed project config, running composer update and craft up, handling Composer security advisory blocks, and reviewing the project config changes before committing. Use when asked to update Craft, update plugins, update Composer dependencies, or run migrations on a Craft project. For major-version upgrades, such as Craft 5 to Craft 6, use craft-6-project-upgrade or Craft's upgrade guide instead.
+description: Develops and maintains Craft CMS 4, 5 and 6 projects (sites) - changing project config through Craft's MCP server, resolving project.yaml dateModified conflicts with project-config/touch, keeping user group access when adding a second site, and updating Craft and plugins: getting a database that matches the committed project config, running composer update and craft up, handling Composer security advisory blocks, and reviewing the project config changes before committing. Use when asked to change sections, fields, sites, user groups or other project config, resolve a project config merge conflict, update Craft, update plugins, update Composer dependencies, or run migrations on a Craft project. For major-version upgrades, such as Craft 5 to Craft 6, use craft-6-project-upgrade or Craft's upgrade guide instead.
 license: MIT
 compatibility: Craft CMS 4, 5 and 6 projects (written against 5.12; Craft 4 and 6 command names checked against their source in December 2026), PHP and Composer 2.9 or later, and a MySQL, MariaDB or PostgreSQL database for the project.
 ---
@@ -15,15 +15,33 @@ Use the project's own tooling. With DDEV, prefix commands with `ddev` (`ddev com
 
 Craft 4 and 5 projects run Craft's Yii console commands through `php craft`. Craft 6 projects are Laravel applications, so Craft's commands run through `php artisan` with a `craft:` prefix. The steps below use the Craft 4 and 5 names; on Craft 6, use these instead:
 
+- `config/project/` → `config/craft/project/`, everywhere this skill names the project config folder, including `git checkout`, `git diff` and the commit
+- `--interactive=0` → `--no-interaction`, which every Artisan command accepts
 - `php craft up` → `php artisan craft:up`
 - `php craft install` → `php artisan craft:install`, whose options are camelCase: `--siteName` and `--siteUrl` instead of `--site-name` and `--site-url`
 - `php craft project-config/apply`, `project-config/diff` and `project-config/write` → `php artisan craft:project-config:apply`, `craft:project-config:diff` and `craft:project-config:write`
 - `php craft migrate/all` → `php artisan craft:migrate:all`
 - `php craft db/backup` and `db/restore` → `php artisan craft:db:backup` and `craft:db:restore`
+- `php craft project-config/touch` → `php artisan craft:pc:touch`
+- `php craft mcp/serve` → `php artisan craft:mcp:serve`
 
 Check `composer.lock` for the installed `craftcms/cms` version before you start, and check `php artisan help <command>` or `php craft help <command>` when a command or option isn't listed here.
 
+## Changing project config
+
+Prefer Craft's MCP server for schema and settings changes, such as sections, entry types, fields, sites, user groups and plugin settings. It saves through Craft's own services, so the database and the YAML stay in sync, and plugin listeners run as they would in the control panel. Craft 5 and 6 include it; Craft 4 doesn't. Start it with `php craft mcp/serve --user=<admin username or email>`, which serves MCP over stdin and stdout, so register that command as an MCP server in the agent's configuration. Its config-changing tools need an admin user and `allowAdminChanges` set to true. Use the control panel for changes it can't make.
+
+Edit the YAML in `config/project/` by hand only when neither can make the change. Afterwards, run `php craft project-config/touch`, which updates `dateModified` in `project.yaml` so other environments see the change, then `php craft project-config/apply` to apply it locally.
+
+When a Git merge or rebase conflicts on `dateModified` in `project.yaml`, resolve the rest of the conflicts first, then run `php craft project-config/touch`. It writes a new `dateModified` and resolves that conflict.
+
+### Adding a second site
+
+While a project has one site, every user who can access the control panel can edit it. Once a second site exists, editing each site needs that site's `editSite:<site UID>` permission, and Craft doesn't grant it to existing user groups. When you create the second site, also give each user group that edits content the "Edit “<site name>”" permission for the first site, which only appears once the second site exists, through the MCP server or under Settings → Users. Otherwise those users lose access to content they could edit before.
+
 ## Updating Craft and plugins
+
+Run `php craft up` after every Composer change that touches Craft or a plugin: `composer update`, `composer require`, and `composer install` after pulling someone else's changes. It runs their migrations and applies project config.
 
 The goal is a commit with `composer.json`, `composer.lock` and the `config/project/` changes that Craft's own migrations produce, so deploys can run `php craft up` and get the same result. `php craft up` runs pending migrations and then writes their project config changes to the YAML files, but only when the database and the YAML agreed before the update. Every step below protects that starting state.
 

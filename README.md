@@ -66,15 +66,19 @@ Upgrades a Craft 5 project (site) to Craft 6 in stages: preflight on 5.x, run th
 
 ### craft-development
 
-Develops and maintains Craft CMS 4, 5 and 6 projects (sites), starting with updating Craft and plugins so that `craft up` writes the project config changes deploys need.
+Develops and maintains Craft CMS 4, 5 and 6 projects (sites): changing project config safely, and updating Craft and plugins so that `craft up` writes the project config changes deploys need.
 
 **Use when:**
 
+- Changing sections, fields, sites, user groups, or other project config
+- Resolving a project config merge conflict
 - Updating Craft, plugins, or other Composer dependencies in a Craft project
 - Running migrations and committing the resulting project config changes
 
 **Covers:**
 
+- Making config changes through Craft's MCP server, and `project-config/touch` after hand edits and for `dateModified` conflicts
+- Keeping user groups' access to the first site when adding a second site
 - Getting a database that matches the committed project config, including in a fresh sandbox
 - Plugins that rewrite their settings during `craft install` or `project-config/apply --force`
 - Composer updates blocked by security advisories
